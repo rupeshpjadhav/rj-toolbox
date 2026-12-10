@@ -33,3 +33,42 @@ export const toPythonLiteral = (value: unknown, indent = 0): string => {
   }
   return pyString(String(value));
 };
+
+export type PythonCollection = 'list' | 'tuple' | 'dict' | 'set';
+
+export const PYTHON_COLLECTIONS: Record<PythonCollection, string> = {
+  list: 'List  [ ... ]',
+  tuple: 'Tuple  ( ... )',
+  dict: 'Dict  { 1: ..., 2: ... }',
+  set: 'Set  { (...), ... }',
+};
+
+// A tuple of the row's values, in column order, e.g. (1, 'John', 'j@x.com').
+const valuesTuple = (values: unknown[]): string => {
+  if (values.length === 0) return '()';
+  const inner = values.map(v => toPythonLiteral(v)).join(', ');
+  return values.length === 1 ? `(${inner},)` : `(${inner})`;
+};
+
+/**
+ * Writes the rows as one Python collection:
+ *  - list:  a list of dicts, one per row
+ *  - tuple: a tuple of dicts
+ *  - dict:  a dict keyed by row number (1, 2, 3, ...) with a dict per row
+ *  - set:   a set of tuples of each row's values (dicts cannot go in a set)
+ */
+export const toPythonCollection = (rows: Record<string, unknown>[], kind: PythonCollection): string => {
+  switch (kind) {
+    case 'list':
+      return `data = ${toPythonLiteral(rows)}`;
+    case 'tuple':
+      if (rows.length === 0) return 'data = ()';
+      return `data = (\n${rows.map(r => `    ${toPythonLiteral(r, 1)},`).join('\n')}\n)`;
+    case 'dict':
+      if (rows.length === 0) return 'data = {}';
+      return `data = {\n${rows.map((r, i) => `    ${i + 1}: ${toPythonLiteral(r, 1)},`).join('\n')}\n}`;
+    case 'set':
+      if (rows.length === 0) return 'data = set()';
+      return `data = {\n${rows.map(r => `    ${valuesTuple(Object.values(r))},`).join('\n')}\n}`;
+  }
+};

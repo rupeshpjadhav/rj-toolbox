@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { copyText } from '../lib/clipboard';
 import ToolCard from './ToolCard';
 import { csvFormat } from 'd3-dsv';
-import { toPythonLiteral } from '../lib/pythonLiteral';
+import { PYTHON_COLLECTIONS, toPythonCollection, type PythonCollection } from '../lib/pythonLiteral';
 import { escapeMarkup } from '../lib/markup';
 import { Copy, CheckCheck, ClearIcon } from './Icons';
 
@@ -26,6 +26,7 @@ const TestDataGenerator: React.FC = () => {
   const [columns, setColumns] = useState<Column[]>(defaultColumns);
   const [rowCount, setRowCount] = useState<number>(10);
   const [outputFormat, setOutputFormat] = useState<'JSON' | 'CSV' | 'XML' | 'HTML' | 'SQL' | 'Python' | 'JavaScript'>('JSON');
+  const [pythonCollection, setPythonCollection] = useState<PythonCollection>('list');
   const [output, setOutput] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
@@ -145,7 +146,7 @@ const TestDataGenerator: React.FC = () => {
   };
 
   const convertToPython = (data: any[]): string => {
-    return `data = ${toPythonLiteral(data)}`;
+    return toPythonCollection(data, pythonCollection);
   };
 
   const convertToJavaScript = (data: any[]): string => {
@@ -252,6 +253,21 @@ const TestDataGenerator: React.FC = () => {
               <option value="JavaScript">JavaScript</option>
             </select>
           </div>
+          {outputFormat === 'Python' && (
+            <div>
+              <label className="block text-sm font-medium text-slate-400 mb-1">Python structure</label>
+              <select
+                aria-label="Python structure"
+                value={pythonCollection}
+                onChange={e => setPythonCollection(e.target.value as PythonCollection)}
+                className="w-full bg-slate-700 border border-slate-600 rounded-md px-3 py-1.5 text-sm text-white"
+              >
+                {(Object.keys(PYTHON_COLLECTIONS) as PythonCollection[]).map(kind => (
+                  <option key={kind} value={kind}>{PYTHON_COLLECTIONS[kind]}</option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
