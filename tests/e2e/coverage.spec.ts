@@ -246,3 +246,26 @@ test('every tool name is shown in capitals in the menu and on its card', async (
   await expect(heading).toHaveText('YAML Validator');
   expect(await heading.evaluate(el => getComputedStyle(el).textTransform)).toBe('uppercase');
 });
+
+test.describe('test data generator: Python structures', () => {
+  test('choosing Python shows a structure selector that changes the output', async ({ page }) => {
+    await openTool(page, 'test-data-generator');
+    const structure = page.getByLabel('Python structure');
+    await expect(structure).toHaveCount(0);
+
+    await page.locator('select').first().selectOption('Python');
+    await expect(structure).toBeVisible();
+    const output = page.locator('textarea[readonly]').first();
+    const cases: Array<[string, RegExp]> = [
+      ['list', /^data = \[/],
+      ['tuple', /^data = \(\n/],
+      ['dict', /^data = \{\n {4}1: \{/],
+      ['set', /^data = \{\n {4}\(/],
+    ];
+    for (const [kind, marker] of cases) {
+      await structure.selectOption(kind);
+      await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
+      await expect(output).toHaveValue(marker);
+    }
+  });
+});
