@@ -32,11 +32,11 @@ ErrorDocument 404 /404.html
 
 # Agent discovery: every HTML page points to llms.txt; the homepage also points to its Markdown version.
 <FilesMatch "\.html$">
-  Header merge Link '</llms.txt>; rel="describedby"; type="text/plain"'
+  Header merge Link '</llms.txt>; rel=describedby'
   Header merge Vary "Accept"
 </FilesMatch>
 <If "%{REQUEST_URI} == '/'">
-  Header merge Link '</index.md>; rel="alternate"; type="text/markdown"'
+  Header merge Link '</index.md>; rel=alternate'
 </If>
 
 # Clients that ask for Markdown get the Markdown homepage at the same address.

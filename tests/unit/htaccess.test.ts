@@ -29,8 +29,8 @@ describe('public/.htaccess', () => {
 
 describe('public/.htaccess agent discovery', () => {
   it('advertises llms.txt on HTML pages and the Markdown homepage on /', () => {
-    expect(rules).toContain("Header merge Link '</llms.txt>; rel=\"describedby\"; type=\"text/plain\"'");
-    expect(rules).toContain("Header merge Link '</index.md>; rel=\"alternate\"; type=\"text/markdown\"'");
+    expect(rules).toContain("Header merge Link '</llms.txt>; rel=describedby'");
+    expect(rules).toContain("Header merge Link '</index.md>; rel=alternate'");
     expect(rules).toContain('Header merge Vary "Accept"');
   });
 
