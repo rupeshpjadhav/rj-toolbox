@@ -26,3 +26,17 @@ describe('public/.htaccess', () => {
     expect(rules).toContain('Referrer-Policy "strict-origin-when-cross-origin"');
   });
 });
+
+describe('public/.htaccess agent discovery', () => {
+  it('advertises llms.txt on HTML pages and the Markdown homepage on /', () => {
+    expect(rules).toContain('Header merge Link "</llms.txt>; rel=\\"describedby\\"; type=\\"text/plain\\""');
+    expect(rules).toContain('Header merge Link "</index.md>; rel=\\"alternate\\"; type=\\"text/markdown\\""');
+    expect(rules).toContain('Header merge Vary "Accept"');
+  });
+
+  it('serves index.md to clients that ask for text/markdown', () => {
+    expect(rules).toContain('AddType text/markdown .md');
+    expect(rules).toContain('RewriteCond %{HTTP:Accept} text/markdown [NC]');
+    expect(rules).toContain('RewriteRule ^$ /index.md [L]');
+  });
+});

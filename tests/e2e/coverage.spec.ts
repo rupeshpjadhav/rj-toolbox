@@ -269,3 +269,35 @@ test.describe('test data generator: Python structures', () => {
     }
   });
 });
+
+test.describe('test data generator: Pick from list', () => {
+  test('a column picks one of the listed values for each row', async ({ page }) => {
+    await openTool(page, 'test-data-generator');
+    await page.getByRole('button', { name: 'Add Column', exact: true }).click();
+    await page.getByLabel('Type for column4').selectOption('PickFromList');
+    await page.getByLabel('Values for column4').fill('active, inactive, pending');
+    await page.locator('input[type="number"]').fill('30');
+    await page.locator('select').first().selectOption('JSON');
+    await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
+
+    const output = page.locator('textarea[readonly]').first();
+    await expect(output).toHaveValue(/^\[/);
+    const rows = JSON.parse(await output.inputValue()) as Array<Record<string, string>>;
+    expect(rows).toHaveLength(30);
+    const allowed = new Set(['active', 'inactive', 'pending']);
+    for (const row of rows) expect(allowed.has(row.column4)).toBe(true);
+  });
+
+  test('an empty list leaves the cells empty instead of failing', async ({ page }) => {
+    await openTool(page, 'test-data-generator');
+    await page.getByRole('button', { name: 'Add Column', exact: true }).click();
+    await page.getByLabel('Type for column4').selectOption('PickFromList');
+    await page.locator('input[type="number"]').fill('3');
+    await page.locator('select').first().selectOption('JSON');
+    await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
+    const output = page.locator('textarea[readonly]').first();
+    await expect(output).toHaveValue(/^\[/);
+    const rows = JSON.parse(await output.inputValue()) as Array<Record<string, string>>;
+    expect(rows.map(r => r.column4)).toEqual(['', '', '']);
+  });
+});

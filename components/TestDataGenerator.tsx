@@ -4,14 +4,17 @@ import ToolCard from './ToolCard';
 import { csvFormat } from 'd3-dsv';
 import { PYTHON_COLLECTIONS, toPythonCollection, type PythonCollection } from '../lib/pythonLiteral';
 import { escapeMarkup } from '../lib/markup';
+import { parseChoices } from '../lib/choices';
 import { Copy, CheckCheck, ClearIcon } from './Icons';
 
-type DataType = 'RowNumber' | 'UUID' | 'FullName' | 'FirstName' | 'LastName' | 'Email' | 'PhoneNumber' | 'City' | 'Country' | 'RandomNumber' | 'RandomWords';
+type DataType = 'RowNumber' | 'UUID' | 'FullName' | 'FirstName' | 'LastName' | 'Email' | 'PhoneNumber' | 'City' | 'Country' | 'RandomNumber' | 'RandomWords' | 'PickFromList';
 
 interface Column {
   id: number;
   name: string;
   type: DataType;
+  /** Comma-separated values, used when type is PickFromList. */
+  choices?: string;
 }
 
 const defaultColumns: Column[] = [
@@ -20,7 +23,9 @@ const defaultColumns: Column[] = [
   { id: 3, name: 'email', type: 'Email' },
 ];
 
-const dataTypes: DataType[] = ['RowNumber', 'UUID', 'FullName', 'FirstName', 'LastName', 'Email', 'PhoneNumber', 'City', 'Country', 'RandomNumber', 'RandomWords'];
+const dataTypes: DataType[] = ['RowNumber', 'UUID', 'FullName', 'FirstName', 'LastName', 'Email', 'PhoneNumber', 'City', 'Country', 'RandomNumber', 'RandomWords', 'PickFromList'];
+
+const typeLabels: Partial<Record<DataType, string>> = { PickFromList: 'Pick from list' };
 
 const TestDataGenerator: React.FC = () => {
   const [columns, setColumns] = useState<Column[]>(defaultColumns);
@@ -39,7 +44,7 @@ const TestDataGenerator: React.FC = () => {
     setColumns(columns.filter(col => col.id !== id));
   };
 
-  const updateColumn = (id: number, field: 'name' | 'type', value: string) => {
+  const updateColumn = (id: number, field: 'name' | 'type' | 'choices', value: string) => {
     setColumns(columns.map(col => col.id === id ? { ...col, [field]: value } : col));
   };
 
@@ -85,6 +90,11 @@ const TestDataGenerator: React.FC = () => {
           case 'RandomWords':
             row[col.name] = faker.lorem.words(3);
             break;
+          case 'PickFromList': {
+            const choices = parseChoices(col.choices ?? '');
+            row[col.name] = choices.length > 0 ? faker.helpers.arrayElement(choices) : '';
+            break;
+          }
         }
       }
       data.push(row);
@@ -284,12 +294,26 @@ const TestDataGenerator: React.FC = () => {
               className="flex-grow bg-slate-700 border border-slate-600 rounded-md px-3 py-1.5 text-sm text-white"
             />
             <select
+              aria-label={`Type for ${col.name}`}
               value={col.type}
               onChange={e => updateColumn(col.id, 'type', e.target.value)}
               className="flex-grow bg-slate-700 border border-slate-600 rounded-md px-3 py-1.5 text-sm text-white"
             >
-              {dataTypes.map(type => <option key={type} value={type}>{type}</option>)}
+              {dataTypes.map(type => <option key={type} value={type}>{typeLabels[type] ?? type}</option>)}
             </select>
+            {col.type === 'PickFromList' && (
+              <div className="w-full">
+                <label className="block text-sm font-medium text-slate-400 mb-1">Values (comma separated)</label>
+                <input
+                  type="text"
+                  aria-label={`Values for ${col.name}`}
+                  value={col.choices ?? ''}
+                  onChange={e => updateColumn(col.id, 'choices', e.target.value)}
+                  placeholder="active, inactive, pending"
+                  className="w-full bg-slate-700 border border-slate-600 rounded-md px-3 py-1.5 text-sm text-white"
+                />
+              </div>
+            )}
             <button
               onClick={() => removeColumn(col.id)}
               className="bg-red-600 hover:bg-red-500 text-white font-bold py-1.5 px-3 rounded-md text-sm"
