@@ -1,3 +1,6 @@
 User-agent: *
 Allow: /
+
+# How content may be used: search is allowed, AI training is not.
+Content-Signal: search=yes, ai-train=no
 Sitemap: https://rj-toolkit.com/sitemap.xml

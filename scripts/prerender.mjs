@@ -132,6 +132,15 @@ const siteFooter = () => `<footer class="border-t border-slate-800 text-center p
 // ---------- structured data ----------
 
 const author = { '@type': 'Person', name: 'Rupesh Jadhav', url: 'https://www.linkedin.com/in/rupeshj/' };
+const PERSON = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': `${SITE}/#person`,
+  name: 'Rupesh Jadhav',
+  url: 'https://www.linkedin.com/in/rupeshj/',
+  sameAs: ['https://www.linkedin.com/in/rupeshj/'],
+  email: 'rupeshpjadhav@gmail.com',
+};
 
 const toolLd = (t) => [
   {
@@ -164,13 +173,14 @@ const homeLd = () => [
     name: 'My Toolbox',
     url: `${SITE}/`,
     description: home.description,
-    author,
+    author: { '@id': `${SITE}/#person` },
   },
   {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     itemListElement: tools.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.h1, url: toolUrl(t) })),
   },
+  PERSON,
 ];
 
 // ---------- build ----------
@@ -238,6 +248,40 @@ write(
     slug: '',
   }).replace(/<div id="root"[^>]*><\/div>/, '<div id="root" data-tool="" style="display:none"></div>'),
 );
+
+// Agent-readable summaries (llmstxt.org format). Same content as index.md, which is served to
+// clients that ask for text/markdown (see public/.htaccess).
+const agentSummary = () => {
+  const toolLines = tools.map(t => '- [' + t.name + '](' + toolUrl(t) + '): ' + t.description).join('\n');
+  return [
+    '# My Toolbox',
+    '',
+    '> ' + home.description,
+    '',
+    home.lead,
+    '',
+    'Everything runs in the browser. Text and files you enter are not uploaded or stored.',
+    '',
+    '## Tools',
+    '',
+    toolLines,
+    '',
+    '## Guides and information',
+    '',
+    '- [Tool guides](' + SITE + '/guides/): How to use each tool, with tips.',
+    '- [About](' + SITE + '/about/): What My Toolbox is and who runs it.',
+    '- [Contact](' + SITE + '/contact/): LinkedIn and email.',
+    '- [Privacy policy](' + SITE + '/privacy-policy/)',
+    '- [Terms of use](' + SITE + '/terms/)',
+    '',
+    '## Optional',
+    '',
+    '- [Sitemap](' + SITE + '/sitemap.xml)',
+    '',
+  ].join('\n');
+};
+write('llms.txt', agentSummary());
+write('index.md', agentSummary());
 
 // Sitemap: home, every tool, every static page
 const today = new Date().toISOString().slice(0, 10);
