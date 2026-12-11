@@ -1,0 +1,45 @@
+name: Site monitor
+
+# Checks the live server's behaviour (headers and rules set in public/.htaccess).
+# These checks depend on the hosting configuration, so they report problems but never block a deploy.
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # daily at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Server header and rule checks on https://rj-toolkit.com
+        env:
+          BASE_URL: https://rj-toolkit.com
+        run: npx playwright test --grep @host --project=chromium
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: host-check-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

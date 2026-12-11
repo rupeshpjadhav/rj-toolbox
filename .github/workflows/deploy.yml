@@ -97,7 +97,7 @@ jobs:
       - name: Live smoke test on https://rj-toolkit.com
         env:
           BASE_URL: https://rj-toolkit.com
-        run: npx playwright test --grep @live --project=chromium
+        run: npx playwright test --grep @live --grep-invert @host --project=chromium
 
       - name: Upload Playwright report on failure
         if: failure()
