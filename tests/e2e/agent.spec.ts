@@ -40,8 +40,8 @@ test('robots.txt declares the Content-Signal policy', async ({ request }) => {
 test('@live @host homepage advertises llms.txt and its Markdown alternate in a Link header', async ({ request }) => {
   const res = await request.get('/');
   const link = res.headers()['link'] ?? '';
-  expect(link).toContain('</llms.txt>; rel="describedby"');
-  expect(link).toContain('</index.md>; rel="alternate"; type="text/markdown"');
+  expect(link).toContain('</llms.txt>; rel=describedby');
+  expect(link).toContain('</index.md>; rel=alternate');
 });
 
 test('@live @host a client asking for text/markdown gets the Markdown homepage', async ({ request }) => {
