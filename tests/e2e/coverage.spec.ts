@@ -271,11 +271,11 @@ test.describe('test data generator: Python structures', () => {
 });
 
 test.describe('test data generator: Pick from list', () => {
-  test('a column picks one of the listed values for each row', async ({ page }) => {
+  test('a column holds the full list of values in every row', async ({ page }) => {
     await openTool(page, 'test-data-generator');
     await page.getByRole('button', { name: 'Add Column', exact: true }).click();
     await page.getByLabel('Type for column4').selectOption('PickFromList');
-    await page.getByLabel('Values for column4').fill('active, inactive, pending');
+    await page.getByLabel('Values for column4').fill('active,invalid,inactive');
     await page.locator('input[type="number"]').fill('30');
     await page.locator('select').first().selectOption('JSON');
     await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
@@ -284,8 +284,7 @@ test.describe('test data generator: Pick from list', () => {
     await expect(output).toHaveValue(/^\[/);
     const rows = JSON.parse(await output.inputValue()) as Array<Record<string, string>>;
     expect(rows).toHaveLength(30);
-    const allowed = new Set(['active', 'inactive', 'pending']);
-    for (const row of rows) expect(allowed.has(row.column4)).toBe(true);
+    for (const row of rows) expect(row.column4).toEqual(['active', 'invalid', 'inactive']);
   });
 
   test('an empty list leaves the cells empty instead of failing', async ({ page }) => {
@@ -300,4 +299,38 @@ test.describe('test data generator: Pick from list', () => {
     const rows = JSON.parse(await output.inputValue()) as Array<Record<string, string>>;
     expect(rows.map(r => r.column4)).toEqual(['', '', '']);
   });
+});
+
+test('the list is written as text in CSV, XML, HTML and SQL', async ({ page }) => {
+  await openTool(page, 'test-data-generator');
+  await page.getByRole('button', { name: 'Add Column', exact: true }).click();
+  await page.getByLabel('Type for column4').selectOption('PickFromList');
+  await page.getByLabel('Values for column4').fill('active,invalid,inactive');
+  await page.locator('input[type="number"]').fill('2');
+  const output = page.locator('textarea[readonly]').first();
+  const formats: Array<[string, RegExp]> = [
+    ['CSV', /active, invalid, inactive/],
+    ['XML', /<column4>active, invalid, inactive<\/column4>/],
+    ['HTML', /<td>active, invalid, inactive<\/td>/],
+    ['SQL', /'active, invalid, inactive'/],
+  ];
+  for (const [format, pattern] of formats) {
+    await page.locator('select').first().selectOption(format);
+    await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
+    await expect(output).toHaveValue(pattern);
+  }
+});
+
+test('a single value is written as a plain value, not a list', async ({ page }) => {
+  await openTool(page, 'test-data-generator');
+  await page.getByRole('button', { name: 'Add Column', exact: true }).click();
+  await page.getByLabel('Type for column4').selectOption('PickFromList');
+  await page.getByLabel('Values for column4').fill('active');
+  await page.locator('input[type="number"]').fill('2');
+  await page.locator('select').first().selectOption('JSON');
+  await page.getByRole('button', { name: 'Generate Data', exact: true }).click();
+  const output = page.locator('textarea[readonly]').first();
+  await expect(output).toHaveValue(/^\[/);
+  const rows = JSON.parse(await output.inputValue()) as Array<Record<string, unknown>>;
+  expect(rows.map(r => r.column4)).toEqual(['active', 'active']);
 });
