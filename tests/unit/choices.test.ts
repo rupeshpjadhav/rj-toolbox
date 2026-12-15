@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChoices } from '../../lib/choices';
+import { parseChoices, toCellText } from '../../lib/choices';
 
 describe('parseChoices', () => {
   it('splits on commas and trims spaces', () => {
@@ -17,5 +17,17 @@ describe('parseChoices', () => {
 
   it('keeps repeated values, so a value can be weighted', () => {
     expect(parseChoices('a,a,b')).toEqual(['a', 'a', 'b']);
+  });
+});
+
+describe('toCellText', () => {
+  it('writes a list as comma-separated text', () => {
+    expect(toCellText(['active', 'invalid', 'inactive'])).toBe('active, invalid, inactive');
+  });
+
+  it('writes a single value and an empty value as text', () => {
+    expect(toCellText('hello')).toBe('hello');
+    expect(toCellText(undefined)).toBe('');
+    expect(toCellText([])).toBe('');
   });
 });

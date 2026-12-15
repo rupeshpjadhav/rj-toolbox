@@ -4,7 +4,7 @@ import ToolCard from './ToolCard';
 import { csvFormat } from 'd3-dsv';
 import { PYTHON_COLLECTIONS, toPythonCollection, type PythonCollection } from '../lib/pythonLiteral';
 import { escapeMarkup } from '../lib/markup';
-import { parseChoices } from '../lib/choices';
+import { parseChoices, toCellText } from '../lib/choices';
 import { Copy, CheckCheck, ClearIcon } from './Icons';
 
 type DataType = 'RowNumber' | 'UUID' | 'FullName' | 'FirstName' | 'LastName' | 'Email' | 'PhoneNumber' | 'City' | 'Country' | 'RandomNumber' | 'RandomWords' | 'PickFromList';
@@ -91,8 +91,9 @@ const TestDataGenerator: React.FC = () => {
             row[col.name] = faker.lorem.words(3);
             break;
           case 'PickFromList': {
+            // Several values: every row carries the full list. One value: that value. None: empty.
             const choices = parseChoices(col.choices ?? '');
-            row[col.name] = choices.length > 0 ? faker.helpers.arrayElement(choices) : '';
+            row[col.name] = choices.length > 1 ? choices : (choices[0] ?? '');
             break;
           }
         }
@@ -105,7 +106,7 @@ const TestDataGenerator: React.FC = () => {
   const convertToXml = (data: any[]): string => {
     const rows = data.map(row => {
       const fields = Object.entries(row).map(([key, value]) => 
-        `    <${escapeMarkup(key)}>${escapeMarkup(value)}</${escapeMarkup(key)}>`
+        `    <${escapeMarkup(key)}>${escapeMarkup(toCellText(value))}</${escapeMarkup(key)}>`
       ).join('\n');
       return `  <row>\n${fields}\n  </row>`;
     }).join('\n');
@@ -116,7 +117,7 @@ const TestDataGenerator: React.FC = () => {
     const headers = Object.keys(data[0] || {});
     const headerRow = headers.map(h => `    <th>${escapeMarkup(h)}</th>`).join('\n');
     const rows = data.map(row => {
-      const cells = headers.map(h => `    <td>${escapeMarkup(row[h])}</td>`).join('\n');
+      const cells = headers.map(h => `    <td>${escapeMarkup(toCellText(row[h]))}</td>`).join('\n');
       return `  <tr>\n${cells}\n  </tr>`;
     }).join('\n');
     
@@ -147,7 +148,7 @@ const TestDataGenerator: React.FC = () => {
     
     const insertStatements = data.map(row => {
       const values = Object.values(row).map(val => 
-        typeof val === 'string' ? `'${val.replace(/'/g, "''")}'` : val
+        typeof val === 'string' || Array.isArray(val) ? `'${toCellText(val).replace(/'/g, "''")}'` : val
       ).join(', ');
       return `INSERT INTO ${tableName} (${columns.join(', ')}) VALUES (${values});`;
     }).join('\n');
@@ -170,7 +171,7 @@ const TestDataGenerator: React.FC = () => {
         setOutput(JSON.stringify(generated, null, 2));
         break;
       case 'CSV':
-        setOutput(csvFormat(generated));
+        setOutput(csvFormat(generated.map(row => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, toCellText(v)])))));
         break;
       case 'XML':
         setOutput(convertToXml(generated));
