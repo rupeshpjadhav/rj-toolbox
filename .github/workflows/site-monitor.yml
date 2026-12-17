@@ -32,7 +32,7 @@ jobs:
       - name: Server header and rule checks on https://rj-toolkit.com
         env:
           BASE_URL: https://rj-toolkit.com
-        run: npx playwright test --grep @host --project=chromium
+        run: npx playwright test tests/e2e/agent.spec.ts --grep @host --project=chromium
 
       - name: Upload Playwright report on failure
         if: failure()

@@ -10,7 +10,8 @@ const TEXT = new Set(['.html', '.js', '.css', '.json', '.xml', '.txt', '.svg']);
 
 const walk = (path: string): string[] =>
   statSync(path).isDirectory() ? readdirSync(path).flatMap(n => walk(join(path, n))) : [path];
-const textFiles = walk(DIST).filter(f => TEXT.has(extname(f)));
+// Read when a test runs: the file is also loaded by other jobs that have no dist/ folder.
+const textFiles = () => walk(DIST).filter(f => TEXT.has(extname(f)));
 const gzipKb = (file: string) => gzipSync(readFileSync(file)).length / 1024;
 
 // Scripts the homepage loads before the user does anything (module entry + preloads).
@@ -22,7 +23,7 @@ const initialScripts = () => {
 test.describe('production build', () => {
   test('ships no API keys or private keys (N-SEC-03)', () => {
     const pattern = /AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY/;
-    const hits = textFiles.filter(f => pattern.test(readFileSync(f, 'utf8')));
+    const hits = textFiles().filter(f => pattern.test(readFileSync(f, 'utf8')));
     expect(hits.map(f => f.replace(DIST, ''))).toEqual([]);
   });
 
