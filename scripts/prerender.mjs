@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chooseLastmod, pageFileFor, parseSitemapDates } from '../lib/sitemapDates.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -307,16 +308,6 @@ const agentSummary = () => {
 write('llms.txt', agentSummary());
 write('index.md', agentSummary());
 
-// Sitemap: home, every tool, every static page
-const today = new Date().toISOString().slice(0, 10);
-const urls = [`${SITE}/`, ...tools.map(toolUrl), ...STATIC_PAGES.map((p) => `${SITE}${p}`)];
-write(
-  'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`)
-    .join('\n')}\n</urlset>\n`,
-);
-
 // Guides page: an ItemList of the tools it covers, added to the static page at build time.
 const guidesFile = path.join(DIST, 'guides', 'index.html');
 if (fs.existsSync(guidesFile)) {
@@ -333,5 +324,26 @@ if (fs.existsSync(guidesFile)) {
   const guides = fs.readFileSync(guidesFile, 'utf8');
   if (!guides.includes('"CollectionPage"')) fs.writeFileSync(guidesFile, guides.replace('</head>', () => `  ${ld}\n</head>`));
 }
+
+// Sitemap: home, every tool, every static page
+const today = new Date().toISOString().slice(0, 10);
+// PREVIOUS_SITE: a copy of the currently deployed site. Pages whose content did not change keep their date.
+const previousDir = process.env.PREVIOUS_SITE ? path.resolve(process.env.PREVIOUS_SITE) : null;
+const readOptional = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+const previousDates = previousDir ? parseSitemapDates(readOptional(path.join(previousDir, 'sitemap.xml')) ?? '') : {};
+const lastmodOf = (url) => chooseLastmod({
+  url,
+  current: readOptional(path.join(DIST, pageFileFor(url, SITE))),
+  previous: previousDir ? readOptional(path.join(previousDir, pageFileFor(url, SITE))) : null,
+  previousDates,
+  today,
+});
+const urls = [`${SITE}/`, ...tools.map(toolUrl), ...STATIC_PAGES.map((p) => `${SITE}${p}`)];
+write(
+  'sitemap.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((u) => `  <url><loc>${u}</loc><lastmod>${lastmodOf(u)}</lastmod></url>`)
+    .join('\n')}\n</urlset>\n`,
+);
 
 console.log(`prerender: wrote ${tools.length} tool pages, home, 404 and a sitemap with ${urls.length} URLs.`);

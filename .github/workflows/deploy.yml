@@ -41,11 +41,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Fetch the currently deployed site (for sitemap dates)
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          if git fetch --depth=1 origin deploy; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/previous"
+          else
+            echo "No deploy branch yet: every page gets today's date."
+          fi
+
       - name: Build production bundle
         env:
           VITE_ADSENSE_CLIENT: ${{ vars.VITE_ADSENSE_CLIENT }}
           VITE_ADSENSE_SLOT_TOP: ${{ vars.VITE_ADSENSE_SLOT_TOP }}
           VITE_ADSENSE_SLOT_BOTTOM: ${{ vars.VITE_ADSENSE_SLOT_BOTTOM }}
+          PREVIOUS_SITE: ${{ runner.temp }}/previous
         run: npm run build
 
       - name: Check the build output
