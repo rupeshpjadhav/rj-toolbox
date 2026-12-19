@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // One page per tool, generated at build time by scripts/prerender.mjs from lib/toolPages.json.
 // Tagged @live so the deploy pipeline also checks them on https://rj-toolkit.com.
 
-type ToolPage = { slug: string; name: string; title: string; description: string; h1: string };
+type ToolPage = { slug: string; name: string; title: string; description: string; h1: string; faqs: unknown[] };
 const { home, tools } = JSON.parse(fs.readFileSync('lib/toolPages.json', 'utf8')) as {
   home: { title: string; h1: string };
   tools: ToolPage[];
@@ -30,7 +30,8 @@ for (const t of tools) {
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', t.description);
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     const types = ld.map((j) => JSON.parse(j)['@type']);
-    expect(types).toEqual(['WebApplication', 'BreadcrumbList']);
+    // FAQPage is added for tools that have FAQs (see the SEO audit changes).
+    expect(types).toEqual(t.faqs.length > 0 ? ['WebApplication', 'FAQPage', 'BreadcrumbList'] : ['WebApplication', 'BreadcrumbList']);
     await expect(page.getByRole('navigation', { name: 'Tools' }).getByRole('link', { name: t.name, exact: true }))
       .toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#root h2').first()).toBeVisible();
