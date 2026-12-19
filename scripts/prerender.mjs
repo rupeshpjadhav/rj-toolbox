@@ -117,9 +117,22 @@ const toolGuide = (t) => {
     </section>`;
 };
 
+// Tools grouped by task on the homepage. Every tool appears in exactly one group.
+const HOME_GROUPS = [
+  { heading: 'Generate test data and secrets', blurb: 'Fake records for tests and demos, and strong passwords and keys.', slugs: ['test-data-generator', 'password-generator'] },
+  { heading: 'Convert data', blurb: 'Turn CSV, TSV, JSON and XML into each other.', slugs: ['csv-json-converter'] },
+  { heading: 'Format and validate code', blurb: 'Check, beautify and minify JSON, SQL, YAML and JavaScript.', slugs: ['json-formatter', 'sql-formatter', 'yaml-validator', 'javascript-minifier'] },
+  { heading: 'Compare and transform text', blurb: 'Find differences between texts and change text case or naming style.', slugs: ['diff-checker', 'case-converter', 'camel-case-converter'] },
+];
+const homeGroups = () => HOME_GROUPS.map(g => `<div class="mt-10">
+        <h3 class="text-xl font-semibold text-white">${esc(g.heading)}</h3>
+        <p class="mt-1 mb-4 text-slate-400">${esc(g.blurb)} <a class="text-cyan-400 hover:underline" href="/guides/">Read the guides</a>.</p>
+        ${toolCards(g.slugs.map(s => tools.find(t => t.slug === s)))}
+      </div>`).join('\n      ');
+
 const homeGuide = () => `<section aria-labelledby="all-tools" class="${container} pb-12 text-slate-300 leading-relaxed">
       <h2 id="all-tools" class="${h2}">All tools</h2>
-      ${toolCards(tools)}
+      ${homeGroups()}
       <p class="mt-8 max-w-3xl">The tools process your text and files in your browser; nothing you paste is uploaded or stored. Read the <a class="text-cyan-400 hover:underline" href="/guides/">tool guides</a> for tips on each one.</p>
     </section>`;
 
@@ -142,6 +155,10 @@ const PERSON = {
   email: 'rupeshpjadhav@gmail.com',
 };
 
+// FAQ answers are stored as HTML; structured data needs plain text.
+const plainText = (html) =>
+  html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+
 const toolLd = (t) => [
   {
     '@context': 'https://schema.org',
@@ -156,6 +173,13 @@ const toolLd = (t) => [
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     author,
   },
+  ...(t.faqs?.length
+    ? [{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: t.faqs.map(f => ({ '@type': 'Question', name: plainText(f.q), acceptedAnswer: { '@type': 'Answer', text: plainText(f.aHtml) } })),
+      }]
+    : []),
   {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -292,5 +316,22 @@ write(
     .map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`)
     .join('\n')}\n</urlset>\n`,
 );
+
+// Guides page: an ItemList of the tools it covers, added to the static page at build time.
+const guidesFile = path.join(DIST, 'guides', 'index.html');
+if (fs.existsSync(guidesFile)) {
+  const ld = jsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'My Toolbox tool guides',
+    url: `${SITE}/guides/`,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: tools.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.h1, url: toolUrl(t) })),
+    },
+  });
+  const guides = fs.readFileSync(guidesFile, 'utf8');
+  if (!guides.includes('"CollectionPage"')) fs.writeFileSync(guidesFile, guides.replace('</head>', () => `  ${ld}\n</head>`));
+}
 
 console.log(`prerender: wrote ${tools.length} tool pages, home, 404 and a sitemap with ${urls.length} URLs.`);
